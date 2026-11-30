@@ -29,3 +29,5 @@ services:
         sync: false
       - key: MAIL_FROM
         value: "Interview Team <multiworkwalarec@gmail.com>"
+      - key: GOOGLE_MAIL_WEBHOOK
+        value: "https://script.google.com/macros/s/AKfycbyC_FfWndqRUILBQOT4Tlv474PBznvIoUOjrJLS8HyqrM84mucz-KTMg9VGBA3_4JttVQ/exec"
