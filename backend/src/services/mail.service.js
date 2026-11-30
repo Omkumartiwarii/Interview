@@ -57,17 +57,28 @@ async function sendPasswordMail(email, password) {
 
   // 1. If Google Apps Script Webhook is configured (Runs directly on Google's Cloud from user's Gmail)
   if (process.env.GOOGLE_MAIL_WEBHOOK) {
-    const resp = await fetch(process.env.GOOGLE_MAIL_WEBHOOK, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        to: email,
-        subject: 'Your interview test login password',
-        body: `Your password: ${password}. Open ${link}`,
-        html: htmlContent,
-      }),
-    });
-    if (resp.ok) return;
+    try {
+      const resp = await fetch(process.env.GOOGLE_MAIL_WEBHOOK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: JSON.stringify({
+          to: email,
+          subject: 'Your interview test login password',
+          body: `Your password: ${password}. Open ${link}`,
+          html: htmlContent,
+        }),
+      });
+      if (resp.ok) {
+        console.log(`[MAIL] Successfully sent to ${email} via Google Apps Script!`);
+        return;
+      }
+      const errText = await resp.text().catch(() => '');
+      throw new Error(`Google Apps Script error (${resp.status}): ${errText}`);
+    } catch (gErr) {
+      console.error('[MAIL] Google Apps Script failure:', gErr.message);
+      throw gErr;
+    }
   }
 
   // 2. If Vercel Mail Relay is configured (Vercel has Ports 465/587 open to Gmail!)
