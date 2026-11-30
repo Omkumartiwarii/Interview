@@ -62,7 +62,7 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 3003;
 
 connectDB().then(() => {
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Backend API & Web Server running on http://localhost:${PORT}`);
     console.log(`   👉 Admin Portal:     http://localhost:${PORT}/admin.html`);
     console.log(`   👉 Candidate Portal: http://localhost:${PORT}/user.html`);

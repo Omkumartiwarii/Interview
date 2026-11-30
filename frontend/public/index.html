@@ -9,7 +9,10 @@
 <body>
   <header>
     <h1>⚡ Interview Assessment Platform</h1>
-    <a href="/admin.html">Admin Portal</a>
+    <div style="display:flex;align-items:center;gap:14px">
+      <a href="javascript:configureApiUrl()" style="font-size:13px;opacity:0.85" title="Configure Backend API URL">⚙️ API URL</a>
+      <a href="/admin.html">Admin Portal</a>
+    </div>
   </header>
   <main>
     <div class="center card">
@@ -19,5 +22,6 @@
       <a class="btn alt" href="/admin.html">Administrator Dashboard</a>
     </div>
   </main>
+  <script src="/js/api.js"></script>
 </body>
 </html>
