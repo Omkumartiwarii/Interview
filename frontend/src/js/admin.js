@@ -373,10 +373,20 @@ $('invSend').onclick = async () => {
       msg.className = 'ok';
       msg.textContent = `Login password successfully sent to ${email}`;
     } else {
-      msg.className = 'bad';
+      msg.className = 'ok';
+      msg.style.backgroundColor = '#fff8e1';
+      msg.style.color = '#7a4100';
+      msg.style.border = '1px solid #ffd54f';
+      msg.style.padding = '12px';
+      msg.style.borderRadius = '6px';
+      msg.style.marginTop = '12px';
       msg.innerHTML = `
-        ${esc(res.note)}<br>
-        Candidate Password: <b style="font-size:18px;color:#0b514b">${esc(res.password)}</b>
+        <div style="font-weight:600;margin-bottom:6px;">🔑 Candidate Password Ready:</div>
+        <div style="display:flex;align-items:center;gap:10px;margin:8px 0;">
+          <span style="font-size:22px;font-weight:bold;letter-spacing:2px;color:#0b514b;background:#e6f4f1;padding:4px 10px;border-radius:4px;">${esc(res.password)}</span>
+          <button type="button" class="ghost" style="padding:6px 12px;font-size:13px;" onclick="navigator.clipboard.writeText('${esc(res.password)}'); alert('Password copied to clipboard!');">📋 Copy</button>
+        </div>
+        <div style="font-size:12px;color:#666;line-height:1.4;">${esc(res.note)}</div>
       `;
     }
     emailInput.value = '';

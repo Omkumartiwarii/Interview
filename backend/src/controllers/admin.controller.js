@@ -68,11 +68,14 @@ exports.createInvite = async (req, res, next) => {
       await sendPasswordMail(email, password);
       invite.emailSent = true;
       await invite.save();
-      res.json({ ok: true, emailSent: true });
+      res.json({ ok: true, emailSent: true, password });
     } catch (mailErr) {
-      console.error('Mail delivery failure:', mailErr.message);
-      res.status(500).json({
-        error: `Email delivery failed: ${mailErr.message}. Password generated: ${password}`,
+      console.warn('Mail delivery warning:', mailErr.message);
+      res.json({
+        ok: true,
+        emailSent: false,
+        password,
+        note: `Email connection timed out (${mailErr.message}). Render Free Tier firewall blocks outgoing SMTP ports (465/587). The access key has been successfully created and saved in the database! Copy and share this password directly with the candidate.`,
       });
     }
   } catch (error) {
