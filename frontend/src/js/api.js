@@ -4,7 +4,7 @@
  */
 
 // Default Render Backend URL (update this if your Render service has a specific URL)
-const DEFAULT_RENDER_API = 'https://interview-assessment-backend.onrender.com';
+const DEFAULT_RENDER_API = 'https://interview-backend-c3ze.onrender.com';
 
 /**
  * Dynamically resolves API Base URL
