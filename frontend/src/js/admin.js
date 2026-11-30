@@ -1,63 +1,44 @@
+/**
+ * Interview Platform - Administrator Dashboard Logic
+ */
+
 let KEY = sessionStorage.getItem('adminKey') || '';
 const $ = (id) => document.getElementById(id);
 
-const API_ROOT = window.API_BASE !== undefined ? window.API_BASE : (location.port === '3003' ? '' : 'http://localhost:3003');
-
-/**
- * Robust API helper with comprehensive error reporting
- */
-async function api(endpoint, method = 'GET', body) {
-  const url = endpoint.startsWith('http') ? endpoint : `${API_ROOT}${endpoint}`;
-  let res;
-  try {
-    res = await fetch(url, {
-      method,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-admin-key': KEY,
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  } catch (netErr) {
-    throw new Error(
-      `Cannot connect to backend server at ${API_ROOT || 'http://localhost:3003'}. Please ensure the backend is running.`
-    );
-  }
-
-  let data = {};
-  try {
-    data = await res.json();
-  } catch {
-    // Non-JSON response (e.g. 404/500 HTML)
-  }
-
-  if (!res.ok) {
-    if (res.status === 401) {
-      throw new Error(data.error || 'Wrong admin password');
-    } else if (res.status === 404) {
-      throw new Error(`Endpoint not found (404) at ${url}. Please verify the backend route.`);
-    } else {
-      throw new Error(data.error || `Server error (${res.status}): Request failed`);
-    }
-  }
-
-  return data;
+// Admin-scoped API caller
+async function adminApi(endpoint, method = 'GET', body = null) {
+  return window.apiRequest(endpoint, {
+    method,
+    headers: {
+      'x-admin-key': KEY,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 }
 
-/* ----- login ----- */
+/* ==========================================================================
+   1. AUTHENTICATION & LOGIN
+   ========================================================================== */
 async function login() {
-  $('loginErr').textContent = '';
+  const errBox = $('loginErr');
+  errBox.classList.add('hide');
+  errBox.textContent = '';
   $('loginBtn').disabled = true;
+
   try {
-    await api('/api/admin/login', 'POST');
+    await adminApi('/api/admin/login', 'POST');
     sessionStorage.setItem('adminKey', KEY);
+
     $('login').classList.add('hide');
     $('app').classList.remove('hide');
+
+    // Load initial dashboard data
     loadQuestions();
     loadSubs();
     loadInvites();
-  } catch (e) {
-    $('loginErr').textContent = e.message;
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.classList.remove('hide');
   } finally {
     $('loginBtn').disabled = false;
   }
@@ -72,115 +53,162 @@ $('pw').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('loginBtn').click();
 });
 
+// Auto-login if key is stored in session
 if (KEY) {
   $('pw').value = KEY;
   login();
 }
 
-/* ----- tabs ----- */
-document.querySelectorAll('.tabs button').forEach((b) => {
-  b.onclick = () => {
-    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
-    $('tab-questions').classList.toggle('hide', b.dataset.tab !== 'questions');
-    $('tab-results').classList.toggle('hide', b.dataset.tab !== 'results');
-    if (b.dataset.tab === 'results') loadSubs();
+/* ==========================================================================
+   2. TABS NAVIGATION
+   ========================================================================== */
+document.querySelectorAll('.tabs button').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b === btn));
+    $('tab-questions').classList.toggle('hide', btn.dataset.tab !== 'questions');
+    $('tab-results').classList.toggle('hide', btn.dataset.tab !== 'results');
+    if (btn.dataset.tab === 'results') {
+      loadSubs();
+    }
   };
 });
 
-/* ----- question form ----- */
+/* ==========================================================================
+   3. QUESTION BANK MANAGEMENT
+   ========================================================================== */
 function addOption(text = '') {
   const row = document.createElement('div');
   row.className = 'opt';
-  row.innerHTML =
-    '<input type="checkbox" class="ok-box" title="Correct answer"><input type="text" class="opt-text" placeholder="Option text"><button type="button" class="ghost">Remove</button>';
+  row.innerHTML = `
+    <input type="checkbox" class="ok-box" title="Check if this is correct answer">
+    <input type="text" class="opt-text" placeholder="Option text">
+    <button type="button" class="ghost">Remove</button>
+  `;
   row.querySelector('.opt-text').value = text;
   row.querySelector('button').onclick = () => row.remove();
   $('optList').appendChild(row);
 }
 
-function syncType() {
+function syncQuestionType() {
   const t = $('qtype').value;
   $('optionsBox').classList.toggle('hide', !(t === 'mcq' || t === 'msq'));
   $('tfBox').classList.toggle('hide', t !== 'tf');
 }
 
-$('qtype').onchange = syncType;
+$('qtype').onchange = syncQuestionType;
 $('addOpt').onclick = () => addOption();
+
+// Default 4 empty options for MCQ
 [1, 2, 3, 4].forEach(() => addOption());
-syncType();
+syncQuestionType();
 
 $('saveQ').onclick = async () => {
-  $('qErr').textContent = '';
+  const errBox = $('qErr');
+  errBox.classList.add('hide');
+  errBox.textContent = '';
+
   const type = $('qtype').value;
   const text = $('qtext').value.trim();
-  if (!text) return ($('qErr').textContent = 'Enter the question text.');
+  if (!text) {
+    errBox.textContent = 'Please enter question text.';
+    errBox.classList.remove('hide');
+    return;
+  }
 
   const body = {
     text,
     type,
-    section: Number($('qsec').value),
+    section: Number($('qsec').value) || 1,
     marks: Number($('marks').value) || 1,
   };
 
   if (type === 'mcq' || type === 'msq') {
     const rows = [...document.querySelectorAll('#optList .opt')];
     body.options = rows.map((r) => r.querySelector('.opt-text').value.trim());
+
     if (body.options.some((o) => !o) || body.options.length < 2) {
-      return ($('qErr').textContent = 'Fill in at least 2 options and remove empty ones.');
+      errBox.textContent = 'Please provide at least 2 non-empty options.';
+      errBox.classList.remove('hide');
+      return;
     }
+
     body.correct = rows
       .map((r, i) => (r.querySelector('.ok-box').checked ? String(i) : null))
       .filter((x) => x !== null);
-    if (!body.correct.length) return ($('qErr').textContent = 'Tick at least one correct option.');
+
+    if (!body.correct.length) {
+      errBox.textContent = 'Please tick at least one correct option checkbox.';
+      errBox.classList.remove('hide');
+      return;
+    }
     if (type === 'mcq' && body.correct.length > 1) {
-      return ($('qErr').textContent = 'MCQ can have only one correct option.');
+      errBox.textContent = 'Single-choice MCQ can only have one correct answer.';
+      errBox.classList.remove('hide');
+      return;
     }
   } else if (type === 'tf') {
     body.correct = [$('tfAns').value];
   }
 
   try {
-    await api('/api/admin/questions', 'POST', body);
+    await adminApi('/api/admin/questions', 'POST', body);
     $('qtext').value = '';
     document.querySelectorAll('#optList .opt').forEach((r) => {
       r.querySelector('.opt-text').value = '';
       r.querySelector('.ok-box').checked = false;
     });
     loadQuestions();
-  } catch (e) {
-    $('qErr').textContent = e.message;
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.classList.remove('hide');
   }
 };
 
-/* ----- helpers ----- */
+/* ==========================================================================
+   4. UI HELPERS & FORMATTERS
+   ========================================================================== */
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"]/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])
   );
-const TYPE = { mcq: 'MCQ', msq: 'MSQ', tf: 'True/False', written: 'Written' };
-const fmtDate = (d) => (d ? new Date(d).toLocaleString() : '-');
-const fmtDur = (s) => (s == null ? 'In progress' : Math.floor(s / 60) + 'm ' + (s % 60) + 's');
 
-/* ----- question list ----- */
+const TYPE_LABELS = {
+  mcq: 'MCQ',
+  msq: 'MSQ',
+  tf: 'True/False',
+  written: 'Written',
+};
+
+const fmtDate = (d) => (d ? new Date(d).toLocaleString() : '-');
+const fmtDur = (s) => (s == null ? 'In progress' : `${Math.floor(s / 60)}m ${s % 60}s`);
+
+/* ==========================================================================
+   5. RENDER QUESTION LIST
+   ========================================================================== */
 async function loadQuestions() {
+  const container = $('qList');
   try {
-    const qs = await api('/api/admin/questions');
-    $('qList').innerHTML = qs.length
+    const questions = await adminApi('/api/admin/questions');
+    container.innerHTML = questions.length
       ? ''
-      : '<p class="muted">No questions yet. Create the first one above.</p>';
-    qs.forEach((q) => {
+      : '<p class="muted">No questions created yet. Add your first question above.</p>';
+
+    questions.forEach((q) => {
       const div = document.createElement('div');
       div.className = 'q-item';
+
       let detail = '';
       if (q.options?.length) {
         detail =
           '<ul>' +
           q.options
             .map(
-              (o, i) =>
-                `<li>${esc(o)}${
-                  q.correct && q.correct.includes(String(i)) ? ' <span class="ok">(correct)</span>' : ''
+              (opt, idx) =>
+                `<li>${esc(opt)}${
+                  q.correct && q.correct.includes(String(idx))
+                    ? ' <span class="ok">(correct)</span>'
+                    : ''
                 }</li>`
             )
             .join('') +
@@ -189,158 +217,196 @@ async function loadQuestions() {
       if (q.type === 'tf' && q.correct?.length) {
         detail = `<div class="muted">Correct answer: ${esc(q.correct[0])}</div>`;
       }
-      div.innerHTML = `<div><span class="tag">Section ${q.section || 1}</span><span class="tag">${
-        TYPE[q.type] || q.type
-      }</span><span class="muted">${q.marks} mark(s)</span><div style="font-weight:600;margin-top:6px;">${esc(
-        q.text
-      )}</div>${detail}</div>`;
 
-      const del = document.createElement('button');
-      del.className = 'danger';
-      del.textContent = 'Delete';
-      del.onclick = async () => {
-        if (confirm('Delete this question?')) {
-          await api('/api/admin/questions/' + q._id, 'DELETE');
+      div.innerHTML = `
+        <div>
+          <span class="tag">Section ${q.section || 1}</span>
+          <span class="tag">${TYPE_LABELS[q.type] || q.type}</span>
+          <span class="muted">${q.marks} mark(s)</span>
+          <div style="font-weight:600;margin-top:6px;">${esc(q.text)}</div>
+          ${detail}
+        </div>
+      `;
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'danger';
+      delBtn.textContent = 'Delete';
+      delBtn.onclick = async () => {
+        if (confirm('Delete this question permanently?')) {
+          await adminApi(`/api/admin/questions/${q._id}`, 'DELETE');
           loadQuestions();
         }
       };
-      div.appendChild(del);
-      $('qList').appendChild(div);
+
+      div.appendChild(delBtn);
+      container.appendChild(div);
     });
   } catch (err) {
-    $('qList').innerHTML = `<p class="bad">Failed to load questions: ${esc(err.message)}</p>`;
+    container.innerHTML = `<p class="bad">Failed to load questions: ${esc(err.message)}</p>`;
   }
 }
 
-/* ----- results ----- */
-function answerText(a) {
-  const q = a.question;
-  if (!q) return '(question deleted)';
-  if (q.type === 'written') return esc(a.written) || '<i>No answer</i>';
-  if (q.type === 'tf') return esc(a.answer[0] || 'No answer');
-  return (a.answer || []).map((i) => esc(q.options[i])).join(', ') || '<i>No answer</i>';
+/* ==========================================================================
+   6. RENDER CANDIDATE RESULTS
+   ========================================================================== */
+function formatCandidateAnswer(ans) {
+  const q = ans.question;
+  if (!q) return '(Question deleted)';
+  if (q.type === 'written') return esc(ans.written) || '<i>No answer provided</i>';
+  if (q.type === 'tf') return esc(ans.answer[0] || 'No answer');
+  return (ans.answer || []).map((i) => esc(q.options[i])).join(', ') || '<i>No answer</i>';
 }
 
-function isRight(a) {
-  const q = a.question;
+function evaluateAnswer(ans) {
+  const q = ans.question;
   if (!q || q.type === 'written') return null;
-  return [...(a.answer || [])].sort().join() === [...(q.correct || [])].sort().join();
+  return [...(ans.answer || [])].sort().join() === [...(q.correct || [])].sort().join();
 }
 
 async function loadSubs() {
+  const tbody = $('subBody');
+  const emptyLabel = $('emptySub');
   try {
-    const subs = await api('/api/admin/submissions');
-    $('emptySub').classList.toggle('hide', subs.length > 0);
-    $('subBody').innerHTML = '';
+    const subs = await adminApi('/api/admin/submissions');
+    emptyLabel.classList.toggle('hide', subs.length > 0);
+    tbody.innerHTML = '';
+
     subs.forEach((s) => {
       const loc = s.location || {};
       const place =
         loc.lat != null
           ? `<a href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">${esc(
-              loc.place || loc.lat.toFixed(3) + ', ' + loc.lng.toFixed(3)
+              loc.place || `${loc.lat.toFixed(3)}, ${loc.lng.toFixed(3)}`
             )}</a>`
-          : `<span class="muted">Not shared</span>`;
-      const tr = document.createElement('tr');
-      tr.innerHTML = `<td><b>${esc(s.name)}</b><div class="muted">${esc(s.email || '')}</div></td><td>${fmtDate(
-        s.firstAccessAt
-      )}</td><td>${fmtDur(s.durationSec)}</td>
-        <td>${place}<div class="muted">IP: ${esc(loc.ip || '-')}</div></td>
-        <td>${s.submittedAt ? s.score + ' / ' + s.totalMarks : '-'}</td><td></td>`;
-      const actions = tr.lastElementChild;
-      const view = document.createElement('button');
-      view.className = 'ghost';
-      view.textContent = 'Answers';
-      const del = document.createElement('button');
-      del.className = 'danger';
-      del.textContent = 'Delete';
-      del.style.marginLeft = '6px';
-      actions.append(view, del);
-      $('subBody').appendChild(tr);
+          : '<span class="muted">Not shared</span>';
 
-      const detail = document.createElement('tr');
-      detail.className = 'hide';
-      const td = document.createElement('td');
-      td.colSpan = 6;
-      td.innerHTML =
-        '<div class="answers">' +
-        (s.answers && s.answers.length
-          ? s.answers
-              .map((a, i) => {
-                const r = isRight(a);
-                const mark =
-                  r === null
-                    ? '<span class="muted">(needs manual review)</span>'
-                    : r
-                    ? '<span class="ok">Correct</span>'
-                    : '<span class="bad">Wrong</span>';
-                return `<p><b>Q${i + 1}. ${esc(a.question?.text || 'Question')}</b><br>Answer: ${answerText(
-                  a
-                )} ${mark}</p>`;
-              })
-              .join('')
-          : '<span class="muted">No answers submitted yet.</span>') +
-        '</div>';
-      detail.appendChild(td);
-      $('subBody').appendChild(detail);
-      view.onclick = () => detail.classList.toggle('hide');
-      del.onclick = async () => {
-        if (confirm('Delete this candidate record?')) {
-          await api('/api/admin/submissions/' + s._id, 'DELETE');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><b>${esc(s.name)}</b><div class="muted">${esc(s.email || '')}</div></td>
+        <td>${fmtDate(s.firstAccessAt)}</td>
+        <td>${fmtDur(s.durationSec)}</td>
+        <td>${place}<div class="muted">IP: ${esc(loc.ip || '-')}</div></td>
+        <td><b>${s.submittedAt ? `${s.score} / ${s.totalMarks}` : '-'}</b></td>
+        <td></td>
+      `;
+
+      const actionCol = tr.lastElementChild;
+      const viewBtn = document.createElement('button');
+      viewBtn.className = 'ghost';
+      viewBtn.textContent = 'View Answers';
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'danger';
+      delBtn.textContent = 'Delete';
+      delBtn.style.marginLeft = '6px';
+
+      actionCol.append(viewBtn, delBtn);
+      tbody.appendChild(tr);
+
+      // Expandable answer details
+      const detailRow = document.createElement('tr');
+      detailRow.className = 'hide';
+      const detailCol = document.createElement('td');
+      detailCol.colSpan = 6;
+      detailCol.innerHTML = `
+        <div class="answers">
+          ${
+            s.answers && s.answers.length
+              ? s.answers
+                  .map((a, idx) => {
+                    const isCorrect = evaluateAnswer(a);
+                    const mark =
+                      isCorrect === null
+                        ? '<span class="muted">(needs manual review)</span>'
+                        : isCorrect
+                        ? '<span class="ok">Correct</span>'
+                        : '<span class="bad">Wrong</span>';
+                    return `
+                      <div style="margin-bottom:12px;">
+                        <b>Q${idx + 1}. ${esc(a.question?.text || 'Question')}</b><br>
+                        Answer: ${formatCandidateAnswer(a)} ${mark}
+                      </div>
+                    `;
+                  })
+                  .join('')
+              : '<span class="muted">No answers submitted yet.</span>'
+          }
+        </div>
+      `;
+
+      detailRow.appendChild(detailCol);
+      tbody.appendChild(detailRow);
+
+      viewBtn.onclick = () => detailRow.classList.toggle('hide');
+      delBtn.onclick = async () => {
+        if (confirm('Delete this candidate test submission?')) {
+          await adminApi(`/api/admin/submissions/${s._id}`, 'DELETE');
           loadSubs();
         }
       };
     });
   } catch (err) {
-    $('subBody').innerHTML = `<tr><td colspan="6" class="bad">Failed to load results: ${esc(err.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="bad">Failed to load results: ${esc(err.message)}</td></tr>`;
   }
 }
 
-/* ----- invite: generate password + email ----- */
+/* ==========================================================================
+   7. CANDIDATE ACCESS INVITATIONS
+   ========================================================================== */
 $('inviteToggle').onclick = () => {
   $('invitePanel').classList.toggle('hide');
   loadInvites();
 };
 
 $('invSend').onclick = async () => {
-  const email = $('invEmail').value.trim();
+  const emailInput = $('invEmail');
+  const email = emailInput.value.trim();
   const msg = $('invMsg');
+
   msg.className = '';
-  msg.textContent = 'Sending...';
+  msg.textContent = 'Generating access key and sending email...';
   $('invSend').disabled = true;
+
   try {
-    const r = await api('/api/admin/invite', 'POST', { email });
-    if (r.emailSent) {
+    const res = await adminApi('/api/admin/invite', 'POST', { email });
+    if (res.emailSent) {
       msg.className = 'ok';
-      msg.textContent = 'Password emailed to ' + email;
+      msg.textContent = `Login password successfully sent to ${email}`;
     } else {
       msg.className = 'bad';
-      msg.innerHTML =
-        esc(r.note) + '<br>Generated Password: <b style="font-size:18px;color:#0b514b">' + esc(r.password) + '</b>';
+      msg.innerHTML = `
+        ${esc(res.note)}<br>
+        Candidate Password: <b style="font-size:18px;color:#0b514b">${esc(res.password)}</b>
+      `;
     }
-    $('invEmail').value = '';
+    emailInput.value = '';
     loadInvites();
-  } catch (e) {
+  } catch (err) {
     msg.className = 'bad';
-    msg.textContent = e.message;
+    msg.textContent = err.message;
   } finally {
     $('invSend').disabled = false;
   }
 };
 
 async function loadInvites() {
+  const tbody = $('invBody');
   try {
-    const list = await api('/api/admin/invites');
-    $('invBody').innerHTML = list.length
+    const list = await adminApi('/api/admin/invites');
+    tbody.innerHTML = list.length
       ? ''
       : '<tr><td colspan="3" class="muted">No passwords sent yet.</td></tr>';
-    list.forEach((i) => {
+
+    list.forEach((inv) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${esc(i.email)}</td><td>${fmtDate(i.createdAt)}</td><td><span class="tag">${esc(
-        i.status
-      )}</span></td>`;
-      $('invBody').appendChild(tr);
+      tr.innerHTML = `
+        <td>${esc(inv.email)}</td>
+        <td>${fmtDate(inv.createdAt)}</td>
+        <td><span class="tag">${esc(inv.status)}</span></td>
+      `;
+      tbody.appendChild(tr);
     });
   } catch (err) {
-    $('invBody').innerHTML = `<tr><td colspan="3" class="bad">Failed to load invites: ${esc(err.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="3" class="bad">Failed to load invites: ${esc(err.message)}</td></tr>`;
   }
 }

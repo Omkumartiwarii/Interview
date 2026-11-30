@@ -13,7 +13,7 @@ D:\Interview\
 │   │   ├── config/
 │   │   │   └── db.js                 # MongoDB connection & reconnect logic
 │   │   ├── controllers/
-│   │   │   ├── admin.controller.js   # Admin authentication, question bank, invites & reviews
+│   │   │   ├── admin.controller.js   # Admin authentication, questions, invites & reviews
 │   │   │   └── candidate.controller.js # Candidate login session & test submission
 │   │   ├── middleware/
 │   │   │   ├── auth.js               # Header security (x-admin-key & x-session)
@@ -34,21 +34,21 @@ D:\Interview\
 │   └── server.js                     # Core API listener (Port: 3003)
 │
 ├── 🌐 frontend/                       # Decoupled Web Application
-│   ├── public/
+│   ├── public/                       # Clean entry HTML templates (Zero duplicate scripts/styles)
 │   │   ├── index.html                # Platform portal landing
 │   │   ├── admin.html                # Administrator command dashboard
 │   │   └── user.html                 # Candidate assessment test portal
-│   ├── src/
+│   ├── src/                          # Clean modular frontend source
 │   │   ├── css/
 │   │   │   └── style.css             # Unified styling, cards, tables & badges
 │   │   └── js/
-│   │       ├── config.js             # Centralized API endpoint discovery
-│   │       ├── admin.js              # Admin UI logic with transparent error handling
-│   │       └── user.js               # Candidate UI logic, timer & section navigator
+│   │       ├── api.js                # Centralized API service & error parser
+│   │       ├── admin.js              # Admin portal controller & UI renderer
+│   │       └── user.js               # Candidate assessment logic & section navigator
 │   ├── package.json
-│   └── server.js                     # Lightweight static server (Port: 3000)
+│   └── server.js                     # Dedicated frontend web server (Port: 3000)
 │
-├── package.json                      # Unified root management
+├── package.json                      # Unified root workspace runner
 ├── run-all.js                        # Concurrently launches backend & frontend
 └── README.md                         # Documentation
 ```
@@ -64,8 +64,8 @@ cd D:\Interview
 npm run dev
 ```
 This starts:
-* **Backend REST API:** `http://localhost:3003`
-* **Frontend Web App:** `http://localhost:3000`
+* **Frontend Web App:** [`http://localhost:3000`](http://localhost:3000)
+* **Backend REST API:** [`http://localhost:3003`](http://localhost:3003)
 
 ---
 
@@ -89,17 +89,7 @@ npm start
 
 ## 🔑 Access Portals & Credentials
 
-* **Home Portal:** [`http://localhost:3000`](http://localhost:3000)
-* **Candidate Test Portal:** [`http://localhost:3000/user.html`](http://localhost:3000/user.html)
-* **Admin Dashboard:** [`http://localhost:3000/admin.html`](http://localhost:3000/admin.html)
+* **Home Portal:** [`http://localhost:3000`](http://localhost:3000) (or [`http://localhost:3003`](http://localhost:3003))
+* **Candidate Test Portal:** [`http://localhost:3000/user.html`](http://localhost:3000/user.html) (or [`http://localhost:3003/user.html`](http://localhost:3003/user.html))
+* **Admin Dashboard:** [`http://localhost:3000/admin.html`](http://localhost:3000/admin.html) (or [`http://localhost:3003/admin.html`](http://localhost:3003/admin.html))
   * **Default Password:** `admin123` *(configured in `backend/.env`)*
-
----
-
-## 🛡️ Key Improvements Made
-
-1. **Clean Separation of Concerns**: Decoupled frontend static client and backend Express API into independent modules.
-2. **Eliminated "Request failed" Ambiguity**: The `api()` client now intercepts network issues, non-JSON HTML error responses (404/500), and CORS failures, returning actionable error messages instead of generic `"Request failed"`.
-3. **CORS Support**: Backend now accepts cross-origin requests from frontend port 3000, 5500, or any development port.
-4. **Resilient Error Middleware**: Backend exceptions now consistently return standard JSON envelopes (`{ error: "..." }`) rather than leaking raw Express HTML.
-5. **Centralized Configuration**: `config.js` in the frontend dynamically detects the API endpoint without hardcoded strings.

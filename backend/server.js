@@ -9,7 +9,7 @@ const { errorHandler } = require('./src/middleware/errorHandler');
 
 const app = express();
 
-// 1. CORS Configuration (Allows frontend on any port like 3000, 5500, 5173, etc.)
+// 1. CORS Configuration (Allows frontend on any development port)
 app.use(
   cors({
     origin: '*',
@@ -25,28 +25,20 @@ app.use(express.json());
 app.use('/api', apiRoutes);
 
 // 4. Static Assets & Frontend Pages Serving
-const possiblePublicDirs = [
-  path.join(__dirname, '..', 'frontend', 'public'),
-  path.join(__dirname, '..', 'public'),
-  path.join(__dirname, 'public'),
-];
-const publicDir = possiblePublicDirs.find((d) => fs.existsSync(d)) || possiblePublicDirs[0];
+const frontendDir = path.join(__dirname, '..', 'frontend');
+const publicDir = path.join(frontendDir, 'public');
+const srcDir = path.join(frontendDir, 'src');
 
-const possibleSrcDirs = [
-  path.join(__dirname, '..', 'frontend', 'src'),
-  path.join(__dirname, '..', 'src'),
-  path.join(__dirname, 'src'),
-];
-const srcDir = possibleSrcDirs.find((d) => fs.existsSync(d)) || possibleSrcDirs[0];
-
-app.use(express.static(publicDir));
+if (fs.existsSync(publicDir)) {
+  app.use(express.static(publicDir));
+}
 if (fs.existsSync(srcDir)) {
-  app.use('/src', express.static(srcDir));
   app.use('/css', express.static(path.join(srcDir, 'css')));
   app.use('/js', express.static(path.join(srcDir, 'js')));
+  app.use('/src', express.static(srcDir));
 }
 
-// Direct URL routing for admin and user pages
+// Friendly direct routes
 app.get('/admin', (req, res) => res.sendFile(path.join(publicDir, 'admin.html')));
 app.get('/admin.html', (req, res) => res.sendFile(path.join(publicDir, 'admin.html')));
 app.get('/user', (req, res) => res.sendFile(path.join(publicDir, 'user.html')));

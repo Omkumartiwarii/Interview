@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Candidate Test Portal - Interview Platform</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Candidate Assessment Portal - Interview Platform</title>
+  <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <header>
     <h1>📝 Candidate Assessment Portal</h1>
-    <a href="index.html">Home</a>
+    <a href="/index.html">Home</a>
   </header>
   <main>
     <!-- LOGIN SECTION -->
@@ -26,7 +26,7 @@
 
     <!-- ACTIVE TEST SECTION -->
     <section id="test" class="hide">
-      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:gap;gap:8px">
         <span>Candidate: <b id="who"></b> &nbsp;|&nbsp; <span class="muted" id="timer">Time: 0m 0s</span></span>
         <span id="secInfo"></span>
       </div>
@@ -43,11 +43,11 @@
     <section id="done" class="card hide center">
       <h2>🎉 Assessment Submitted Successfully!</h2>
       <p class="muted">Thank you for completing the assessment. Your answers and metrics have been securely recorded.</p>
-      <a class="btn" href="index.html" style="margin-top:20px">Return Home</a>
+      <a class="btn" href="/index.html" style="margin-top:20px">Return Home</a>
     </section>
   </main>
 
-  <script src="config.js"></script>
-  <script src="user.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/user.js"></script>
 </body>
 </html>

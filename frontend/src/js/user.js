@@ -1,3 +1,7 @@
+/**
+ * Interview Platform - Candidate Assessment Portal Logic
+ */
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
   String(s ?? '').replace(
@@ -5,15 +9,14 @@ const esc = (s) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])
   );
 
-const API = window.API_BASE !== undefined ? window.API_BASE : (location.port === '3003' ? '' : 'http://localhost:3003');
-
-let sessionId = null,
-  sections = [],
-  current = 0,
-  startTime = null,
-  tick = null;
+let sessionId = null;
+let sections = [];
+let current = 0;
+let startTime = null;
+let tick = null;
 const saved = {}; // questionId -> { answer:[], written:'' }
 
+// Capture geolocation telematics
 function getLocation() {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);
@@ -40,47 +43,44 @@ function getLocation() {
   });
 }
 
-/* ----- login ----- */
+/* ==========================================================================
+   1. CANDIDATE AUTHENTICATION & LOGIN
+   ========================================================================== */
 async function login() {
   const name = $('cname').value.trim();
   const password = $('cpass').value.trim();
+  const errBox = $('startErr');
+
+  errBox.classList.add('hide');
+  errBox.textContent = '';
+
   if (!name || !password) {
-    return ($('startErr').textContent = 'Enter your name and password.');
+    errBox.textContent = 'Please enter your full name and access password.';
+    errBox.classList.remove('hide');
+    return;
   }
 
   $('startBtn').disabled = true;
-  $('startErr').textContent = 'Connecting and verifying location...';
+  errBox.textContent = 'Connecting and recording session location...';
+  errBox.classList.remove('hide');
 
   const locationData = await getLocation();
 
   try {
-    const res = await fetch(API + '/api/login', {
+    const res = await window.apiRequest('/api/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, password, location: locationData }),
     });
 
-    let data = {};
-    try {
-      data = await res.json();
-    } catch {
-      data = {};
-    }
+    sessionId = res.id;
+    startTime = new Date(res.startedAt).getTime();
 
-    if (!res.ok) {
-      throw new Error(data.error || `Authentication failed (${res.status})`);
-    }
-
-    sessionId = data.id;
-    startTime = new Date(data.startedAt).getTime();
-
-    const qres = await fetch(API + '/api/questions', {
+    // Fetch candidate questions (without correct answers)
+    const questions = await window.apiRequest('/api/questions', {
       headers: { 'x-session': sessionId },
     });
-    const questions = await qres.json();
-    if (!qres.ok) throw new Error(questions.error || 'Failed to load test questions');
 
-    // Group by section number
+    // Group questions by section
     const map = {};
     questions.forEach((q) => {
       (map[q.section || 1] = map[q.section || 1] || []).push(q);
@@ -90,19 +90,21 @@ async function login() {
       .sort((a, b) => a - b)
       .map((n) => ({ no: n, questions: map[n] }));
 
-    $('who').textContent = data.name;
+    $('who').textContent = res.name;
     $('start').classList.add('hide');
     $('test').classList.remove('hide');
 
+    // Live duration timer
     tick = setInterval(() => {
       const s = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
-      $('timer').textContent = 'Time: ' + Math.floor(s / 60) + 'm ' + (s % 60) + 's';
+      $('timer').textContent = `Time: ${Math.floor(s / 60)}m ${s % 60}s`;
     }, 1000);
 
     current = 0;
     renderSection();
-  } catch (e) {
-    $('startErr').textContent = e.message;
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.classList.remove('hide');
     $('startBtn').disabled = false;
   }
 }
@@ -112,118 +114,146 @@ $('cpass').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') login();
 });
 
-/* ----- one section at a time ----- */
+/* ==========================================================================
+   2. SECTION RENDERING & PROGRESSION
+   ========================================================================== */
 function renderSection() {
   const box = $('qBox');
   if (!sections.length) {
-    box.innerHTML = '<p class="muted">No questions have been added yet.</p>';
+    box.innerHTML = '<p class="muted">No questions available in this test yet.</p>';
     $('nextBtn').classList.add('hide');
     return;
   }
-  const sec = sections[current],
-    last = current === sections.length - 1;
-  $('secTitle').textContent = 'Section ' + (current + 1);
+
+  const sec = sections[current];
+  const isLast = current === sections.length - 1;
+
+  $('secTitle').textContent = `Section ${sec.no}`;
   $('secInfo').innerHTML = `<span class="tag">Section ${current + 1} of ${sections.length}</span>`;
-  $('bar').style.width = ((current + 1) / sections.length) * 100 + '%';
-  $('nextBtn').textContent = last ? 'Submit answers' : 'Next section';
+  $('bar').style.width = `${((current + 1) / sections.length) * 100}%`;
+  $('nextBtn').textContent = isLast ? 'Submit Final Answers' : 'Next Section';
+  $('subErr').classList.add('hide');
   $('subErr').textContent = '';
   box.innerHTML = '';
 
-  sec.questions.forEach((q, i) => {
-    const old = saved[q._id] || { answer: [], written: '' };
-    const d = document.createElement('div');
-    d.className = 'q-block';
-    d.dataset.id = q._id;
-    d.dataset.type = q.type;
-    let body = '';
-    const chk = (v) => (old.answer.includes(String(v)) ? 'checked' : '');
+  sec.questions.forEach((q, idx) => {
+    const prev = saved[q._id] || { answer: [], written: '' };
+    const div = document.createElement('div');
+    div.className = 'q-block';
+    div.dataset.id = q._id;
+    div.dataset.type = q.type;
+
+    let bodyHtml = '';
+    const isChecked = (val) => (prev.answer.includes(String(val)) ? 'checked' : '');
+
     if (q.type === 'mcq') {
-      body = q.options
+      bodyHtml = q.options
         .map(
-          (o, k) =>
-            `<label class="choice"><input type="radio" name="q${i}" value="${k}" ${chk(k)}> ${esc(
-              o
-            )}</label>`
+          (opt, k) => `
+            <label class="choice">
+              <input type="radio" name="q${idx}" value="${k}" ${isChecked(k)}>
+              <span>${esc(opt)}</span>
+            </label>
+          `
         )
         .join('');
-    }
-    if (q.type === 'msq') {
-      body =
-        '<div class="muted">Select all that apply</div>' +
+    } else if (q.type === 'msq') {
+      bodyHtml =
+        '<div class="muted" style="margin-bottom:8px">Select all applicable options</div>' +
         q.options
           .map(
-            (o, k) =>
-              `<label class="choice"><input type="checkbox" name="q${i}" value="${k}" ${chk(k)}> ${esc(
-                o
-              )}</label>`
+            (opt, k) => `
+              <label class="choice">
+                <input type="checkbox" name="q${idx}" value="${k}" ${isChecked(k)}>
+                <span>${esc(opt)}</span>
+              </label>
+            `
           )
           .join('');
-    }
-    if (q.type === 'tf') {
-      body = ['true', 'false']
+    } else if (q.type === 'tf') {
+      bodyHtml = ['true', 'false']
         .map(
-          (v) =>
-            `<label class="choice"><input type="radio" name="q${i}" value="${v}" ${chk(v)}> ${
-              v === 'true' ? 'True' : 'False'
-            }</label>`
+          (val) => `
+            <label class="choice">
+              <input type="radio" name="q${idx}" value="${val}" ${isChecked(val)}>
+              <span>${val === 'true' ? 'True' : 'False'}</span>
+            </label>
+          `
         )
         .join('');
+    } else if (q.type === 'written') {
+      bodyHtml = '<textarea placeholder="Type your written response here..."></textarea>';
     }
+
+    div.innerHTML = `
+      <p style="margin:0 0 12px">
+        <b>Q${idx + 1}.</b> ${esc(q.text)}
+        <span class="muted">(${q.marks} mark${q.marks > 1 ? 's' : ''})</span>
+      </p>
+      ${bodyHtml}
+    `;
+
     if (q.type === 'written') {
-      body = '<textarea placeholder="Type your answer here..."></textarea>';
+      div.querySelector('textarea').value = prev.written;
     }
-    d.innerHTML = `<p><b>Q${i + 1}.</b> ${esc(q.text)} <span class="muted">(${q.marks} mark${
-      q.marks > 1 ? 's' : ''
-    })</span></p>${body}`;
-    if (q.type === 'written') d.querySelector('textarea').value = old.written;
-    box.appendChild(d);
+
+    box.appendChild(div);
   });
+
   window.scrollTo(0, 0);
 }
 
-function saveCurrent() {
-  document.querySelectorAll('#qBox .q-block').forEach((d) => {
-    const a = { answer: [], written: '' };
-    if (d.dataset.type === 'written') {
-      a.written = d.querySelector('textarea').value.trim();
+function saveCurrentAnswers() {
+  document.querySelectorAll('#qBox .q-block').forEach((div) => {
+    const ans = { answer: [], written: '' };
+    if (div.dataset.type === 'written') {
+      ans.written = div.querySelector('textarea').value.trim();
     } else {
-      a.answer = [...d.querySelectorAll('input:checked')].map((i) => i.value);
+      ans.answer = [...div.querySelectorAll('input:checked')].map((i) => i.value);
     }
-    saved[d.dataset.id] = a;
+    saved[div.dataset.id] = ans;
   });
 }
 
 $('nextBtn').onclick = async () => {
-  saveCurrent();
+  saveCurrentAnswers();
+
+  // If more sections remain, advance to next section
   if (current < sections.length - 1) {
     current++;
     renderSection();
     return;
   }
 
-  if (!confirm('Submit your answers? You cannot change them afterwards.')) return;
+  // Final confirmation
+  if (!confirm('Are you ready to submit your test? You will not be able to change your answers.')) {
+    return;
+  }
 
-  const answers = sections
+  const allAnswers = sections
     .flatMap((s) => s.questions)
     .map((q) => ({
       questionId: q._id,
       ...(saved[q._id] || { answer: [], written: '' }),
     }));
 
+  const subErr = $('subErr');
+  subErr.classList.add('hide');
   $('nextBtn').disabled = true;
+
   try {
-    const res = await fetch(API + '/api/submit/' + sessionId, {
+    await window.apiRequest(`/api/submit/${sessionId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-session': sessionId },
-      body: JSON.stringify({ answers }),
+      headers: { 'x-session': sessionId },
+      body: JSON.stringify({ answers: allAnswers }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Submission failed');
+
     clearInterval(tick);
     $('test').classList.add('hide');
     $('done').classList.remove('hide');
-  } catch (e) {
-    $('subErr').textContent = e.message;
+  } catch (err) {
+    subErr.textContent = err.message;
+    subErr.classList.remove('hide');
     $('nextBtn').disabled = false;
   }
 };
