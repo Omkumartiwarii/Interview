@@ -12,6 +12,7 @@
     }
   ],
   "routes": [
+    { "src": "/api/send-email", "dest": "/api/send-email.js" },
     { "src": "/css/(.*)", "dest": "/src/css/$1" },
     { "src": "/js/(.*)", "dest": "/src/js/$1" },
     { "src": "/src/(.*)", "dest": "/src/$1" },
