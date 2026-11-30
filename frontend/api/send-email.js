@@ -41,26 +41,58 @@ module.exports = async (req, res) => {
     const portalLink = `${portalBase}/user.html`;
 
     await transporter.sendMail({
-      from: `"Interview Assessment Team" <${smtpUser}>`,
+      from: `"MultiWorkWala Recruitment" <${smtpUser}>`,
       to: email,
-      subject: 'Your Interview Test Access Password',
-      text: `Hello,\n\nYour password for the interview assessment test: ${password}\n\nOpen ${portalLink}, enter your full name and this password to begin.\n\n* Note: This password is valid for one test attempt only.\n`,
+      subject: 'Interview Assessment Invitation - MultiWorkWala',
+      text: `Dear Candidate,\n\nYou have been invited to complete the Technical Screening Assessment for MultiWorkWala.\n\nYour One-Time Access Password: ${password}\nAssessment Portal: ${portalLink}\n\nInstructions:\n1. Open the portal link above.\n2. Enter your full name and the one-time access password.\n3. The test includes 6 sections: Aptitude, Python, Machine Learning, RAG/AI, Web/APIs, and a Coding Round.\n\nBest regards,\nMultiWorkWala Recruitment Operations`,
       html: `
-        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #e0e0e0; border-radius: 8px;">
-          <h2 style="color: #0f6b63; margin-top: 0;">⚡ Interview Assessment Invitation</h2>
-          <p>Hello,</p>
-          <p>You have been invited to complete your technical assessment. Below are your one-time access credentials:</p>
-          <div style="background-color: #f5f6f8; padding: 18px; border-radius: 6px; text-align: center; margin: 20px 0; border: 1px dashed #0f6b63;">
-            <div style="font-size: 13px; color: #666; margin-bottom: 5px;">YOUR ACCESS PASSWORD</div>
-            <span style="font-size: 26px; font-weight: bold; letter-spacing: 3px; color: #0b514b;">${password}</span>
-          </div>
-          <p>Click the link below to open the Candidate Portal, enter your name and this password to start the test:</p>
-          <p style="text-align: center; margin: 25px 0;">
-            <a href="${portalLink}" style="background-color: #0f6b63; color: white; padding: 12px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Open Candidate Portal</a>
-          </p>
-          <hr style="border: 0; border-top: 1px solid #eee; margin: 25px 0;" />
-          <p style="font-size: 12px; color: #888;">* This password is valid for a single assessment submission only. Please ensure a stable internet connection before beginning.</p>
-        </div>
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 20px 0; background-color: #f4f6f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #2d3748;">
+          <table width="100%" border="0" cellspacing="0" cellpadding="0">
+            <tr>
+              <td align="center">
+                <table width="600" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0;">
+                  <tr>
+                    <td style="background-color: #0f6b63; padding: 28px 32px;">
+                      <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 700;">MultiWorkWala Assessment Portal</h1>
+                      <p style="margin: 6px 0 0; color: #e6f4f1; font-size: 14px;">Technical Candidate Screening & Evaluation</p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 32px;">
+                      <p style="margin: 0 0 16px; font-size: 16px; line-height: 1.6; color: #2d3748;">Dear Candidate,</p>
+                      <p style="margin: 0 0 20px; font-size: 15px; line-height: 1.6; color: #4a5568;">
+                        You have been shortlisted to take the <strong>Technical Assessment</strong> at MultiWorkWala. Below are your unique, one-time assessment credentials:
+                      </p>
+                      <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 24px 0;">
+                        <tr>
+                          <td align="center" style="background-color: #f7fafc; border: 2px dashed #0f6b63; border-radius: 8px; padding: 20px;">
+                            <span style="display: block; font-size: 12px; font-weight: 700; color: #718096; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px;">Your One-Time Access Password</span>
+                            <span style="display: block; font-size: 28px; font-weight: 800; color: #0f6b63; letter-spacing: 3px; font-family: 'Courier New', Courier, monospace;">${password}</span>
+                          </td>
+                        </tr>
+                      </table>
+                      <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 30px 0 20px;">
+                        <tr>
+                          <td align="center">
+                            <a href="${portalLink}" style="background-color: #0f6b63; color: #ffffff; padding: 14px 32px; font-size: 16px; font-weight: 600; text-decoration: none; border-radius: 6px; display: inline-block;">Start Assessment Portal</a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background-color: #f7fafc; padding: 20px 32px; border-top: 1px solid #e2e8f0;">
+                      <p style="margin: 0 0 6px; font-size: 12px; font-weight: 600; color: #4a5568;">MultiWorkWala Pvt. Ltd. | Recruitment Operations</p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
       `,
     });
 
