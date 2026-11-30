@@ -94,10 +94,18 @@ async function login() {
     $('start').classList.add('hide');
     $('test').classList.remove('hide');
 
-    // Live duration timer
+    // 150-minute assessment countdown timer (2h 30m)
+    const TOTAL_LIMIT_SECONDS = 150 * 60;
     tick = setInterval(() => {
-      const s = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
-      $('timer').textContent = `Time: ${Math.floor(s / 60)}m ${s % 60}s`;
+      const elapsed = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
+      const remaining = Math.max(0, TOTAL_LIMIT_SECONDS - elapsed);
+      const remM = Math.floor(remaining / 60);
+      const remS = remaining % 60;
+      $('timer').textContent = `⏱️ ${remM}m ${remS < 10 ? '0' : ''}${remS}s left / 150m`;
+      if (remaining <= 300) {
+        $('timer').style.color = '#c53030';
+        $('timer').style.fontWeight = 'bold';
+      }
     }, 1000);
 
     current = 0;
@@ -129,12 +137,12 @@ function renderSection() {
   const isLast = current === sections.length - 1;
 
   const SECTION_NAMES = {
-    1: 'Section 1: General Aptitude & Logical Reasoning',
-    2: 'Section 2: Python Core & OOP',
-    3: 'Section 3: Machine Learning & Data Analytics',
-    4: 'Section 4: Generative AI, LLMs & RAG Architecture',
-    5: 'Section 5: Web Engineering, APIs & SQL',
-    6: 'Section 6: Coding Round & Technical Skills Assessment',
+    1: 'Round 1 – Aptitude Test (10 Min · 20 Marks)',
+    2: 'Round 2 – JavaScript Deep Knowledge (15 Min · 25 Marks)',
+    3: 'Round 3 – React.js & Frontend Development (15 Min · 25 Marks)',
+    4: 'Round 4 – Node.js, Express.js & MongoDB (20 Min · 30 Marks)',
+    5: 'Round 5 – Practical Coding: Employee Management System (65 Min · 100 Marks)',
+    6: 'Round 6 – Technical Interview Scenarios & Verification (25 Min · 50 Marks)',
   };
 
   $('secTitle').textContent = SECTION_NAMES[sec.no] || `Section ${sec.no}`;
