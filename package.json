@@ -1,0 +1,22 @@
+{
+  "name": "interview-platform",
+  "version": "2.0.0",
+  "description": "Enterprise Interview Assessment Platform with Decoupled Frontend and Backend",
+  "scripts": {
+    "dev": "node run-all.js",
+    "start": "node run-all.js",
+    "dev:backend": "cd backend && npm run start",
+    "dev:frontend": "cd frontend && npm run start",
+    "install:backend": "cd backend && npm install",
+    "install:all": "cd backend && npm install"
+  },
+  "keywords": [
+    "interview",
+    "assessment",
+    "candidate-testing",
+    "express",
+    "mongodb"
+  ],
+  "author": "MultiWorkWala",
+  "license": "ISC"
+}

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard - Interview Platform</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>⚙️ Administrator Console</h1>
+    <a href="index.html">Home</a>
+  </header>
+  <main>
+    <!-- LOGIN CARD -->
+    <section id="login" class="card" style="max-width:400px;margin:60px auto">
+      <h2>Admin Sign In</h2>
+      <p class="muted">Enter administrator access password.</p>
+      <label for="pw">Password</label>
+      <input type="password" id="pw" placeholder="Enter admin password">
+      <p id="loginErr" class="bad hide"></p>
+      <button id="loginBtn" style="margin-top:14px;width:100%">Sign In to Dashboard</button>
+    </section>
+
+    <!-- ADMIN APP -->
+    <section id="app" class="hide">
+      <!-- CANDIDATE INVITE ACCESS -->
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <b>Candidate Access Generator</b>
+          <div class="muted">Generate one-time access password and email it directly to a candidate.</div>
+        </div>
+        <button id="inviteToggle">Send Login Password</button>
+      </div>
+
+      <div id="invitePanel" class="card hide">
+        <h2>Send Login Password</h2>
+        <label for="invEmail">Candidate Email Address</label>
+        <input type="text" id="invEmail" placeholder="candidate@example.com">
+        <p id="invMsg"></p>
+        <button id="invSend">Generate & Send Access Key</button>
+
+        <h2 style="margin-top:28px">Sent Invitations History</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Generated At</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="invBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <div class="tabs">
+        <button data-tab="questions" class="on">Manage Questions</button>
+        <button data-tab="results">Candidate Results & Analytics</button>
+      </div>
+
+      <!-- QUESTIONS TAB -->
+      <div id="tab-questions">
+        <div class="card">
+          <h2>Create Assessment Question</h2>
+          <label for="qsec">Section</label>
+          <select id="qsec">
+            <option value="1">Section 1</option>
+            <option value="2">Section 2</option>
+            <option value="3">Section 3</option>
+            <option value="4">Section 4</option>
+            <option value="5">Section 5</option>
+          </select>
+
+          <label for="qtype">Question Type</label>
+          <select id="qtype">
+            <option value="mcq">MCQ (Single correct answer)</option>
+            <option value="msq">MSQ (Multiple correct answers)</option>
+            <option value="tf">True / False</option>
+            <option value="written">Written / Descriptive answer</option>
+          </select>
+
+          <label for="qtext">Question Text</label>
+          <textarea id="qtext" placeholder="Type the question statement..."></textarea>
+
+          <div id="optionsBox">
+            <label>Options (Tick the checkboxes next to correct answer):</label>
+            <div id="optList"></div>
+            <button class="ghost" id="addOpt" type="button" style="margin-top:8px">+ Add Option</button>
+          </div>
+
+          <div id="tfBox" class="hide">
+            <label for="tfAns">Correct Answer</label>
+            <select id="tfAns">
+              <option value="true">True</option>
+              <option value="false">False</option>
+            </select>
+          </div>
+
+          <label for="marks">Marks Allocation</label>
+          <input type="text" id="marks" value="1">
+          <p id="qErr" class="bad hide"></p>
+          <button id="saveQ" style="margin-top:14px">Save & Publish Question</button>
+        </div>
+
+        <div class="card">
+          <h2>All Assessment Questions</h2>
+          <div id="qList"></div>
+        </div>
+      </div>
+
+      <!-- RESULTS TAB -->
+      <div id="tab-results" class="hide">
+        <div class="card">
+          <h2>Candidate Assessment Submissions</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Candidate</th>
+                  <th>First Access</th>
+                  <th>Duration</th>
+                  <th>Verified Location & IP</th>
+                  <th>Final Score</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="subBody"></tbody>
+            </table>
+          </div>
+          <p id="emptySub" class="muted hide" style="margin-top:12px">No candidate submissions recorded yet.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
