@@ -369,9 +369,44 @@ $('invSend').onclick = async () => {
 
   try {
     const res = await adminApi('/api/admin/invite', 'POST', { email });
-    if (res.emailSent) {
+    let emailSent = res.emailSent;
+
+    // If Render backend could not deliver directly (due to Render Free Tier SMTP block),
+    // automatically relay through Vercel's serverless function which has open SMTP ports 465/587!
+    if (!emailSent && res.password) {
+      msg.textContent = 'Dispatching email via Google Gmail SMTP on Vercel...';
+      try {
+        const relayResp = await fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email,
+            password: res.password,
+            appUrl: window.location.origin,
+          }),
+        });
+        const relayData = await relayResp.json();
+        if (relayData.ok) {
+          emailSent = true;
+        }
+      } catch (relayErr) {
+        console.warn('Vercel mail relay notice:', relayErr);
+      }
+    }
+
+    if (emailSent) {
       msg.className = 'ok';
-      msg.textContent = `Login password successfully sent to ${email}`;
+      msg.style.backgroundColor = '#e8f5e9';
+      msg.style.color = '#1b5e20';
+      msg.style.border = '1px solid #c8e6c9';
+      msg.style.padding = '12px';
+      msg.style.borderRadius = '6px';
+      msg.style.marginTop = '12px';
+      msg.innerHTML = `
+        <div style="font-weight:600;margin-bottom:4px;">✅ Email Sent Successfully!</div>
+        <div>Password has been delivered from <b>multiworkwalarec@gmail.com</b> to <b>${esc(email)}</b>.</div>
+        <div style="margin-top:6px;font-size:13px;color:#555;">Candidate Password: <b style="letter-spacing:1px;color:#0b514b">${esc(res.password)}</b></div>
+      `;
     } else {
       msg.className = 'ok';
       msg.style.backgroundColor = '#fff8e1';
