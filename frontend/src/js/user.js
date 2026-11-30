@@ -128,7 +128,16 @@ function renderSection() {
   const sec = sections[current];
   const isLast = current === sections.length - 1;
 
-  $('secTitle').textContent = `Section ${sec.no}`;
+  const SECTION_NAMES = {
+    1: 'Section 1: General Aptitude & Logical Reasoning',
+    2: 'Section 2: Python Core & OOP',
+    3: 'Section 3: Machine Learning & Data Analytics',
+    4: 'Section 4: Generative AI, LLMs & RAG Architecture',
+    5: 'Section 5: Web Engineering, APIs & SQL',
+    6: 'Section 6: Coding Round & Technical Skills Assessment',
+  };
+
+  $('secTitle').textContent = SECTION_NAMES[sec.no] || `Section ${sec.no}`;
   $('secInfo').innerHTML = `<span class="tag">Section ${current + 1} of ${sections.length}</span>`;
   $('bar').style.width = `${((current + 1) / sections.length) * 100}%`;
   $('nextBtn').textContent = isLast ? 'Submit Final Answers' : 'Next Section';
@@ -182,7 +191,17 @@ function renderSection() {
         )
         .join('');
     } else if (q.type === 'written') {
-      bodyHtml = '<textarea placeholder="Type your written response here..."></textarea>';
+      const isCoding = q.section === 6 || /code|program|function|query|implement|python|sql/i.test(q.text);
+      bodyHtml = `
+        <div style="margin-top:8px;">
+          ${isCoding ? '<div style="font-size:12px;color:#0f6b63;font-weight:600;margin-bottom:6px;">💻 Code Solution Editor (Monospace):</div>' : ''}
+          <textarea 
+            placeholder="${isCoding ? 'Write your solution / complete code here...\n\n# Code implementation:\ndef solution():\n    pass' : 'Type your written response here...'}" 
+            style="${isCoding ? 'font-family:Consolas, Monaco, \"Courier New\", monospace; font-size:14px; min-height:220px; line-height:1.5; background:#fbfcfe; border-left:4px solid #0f6b63;' : 'min-height:120px;'}"
+            spellcheck="false"
+          ></textarea>
+        </div>
+      `;
     }
 
     div.innerHTML = `
